@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffcf3f">
+<title>ABC Animals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#fff4d6;
+    --bg2:#ffe1ec;
+    --ink:#3a2c1a;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body{
+    font-family:'Fredoka', system-ui, sans-serif;
+    background:
+      radial-gradient(120% 90% at 50% -10%, var(--bg2), transparent 60%),
+      linear-gradient(160deg, var(--bg1), #ffeaf2 70%);
+    color:var(--ink);
+    min-height:100%;
+    overflow-x:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+
+  /* ---------- Title ---------- */
+  header{
+    text-align:center;
+    padding:22px 16px 6px;
+  }
+  header h1{
+    font-size:clamp(30px, 9vw, 54px);
+    font-weight:700;
+    letter-spacing:.5px;
+    line-height:1;
+  }
+  header h1 .a{ color:#ff5a8a; }
+  header h1 .b{ color:#ff9f1c; }
+  header h1 .c{ color:#2ec4b6; }
+  header p{
+    font-size:clamp(15px, 4vw, 19px);
+    font-weight:500;
+    opacity:.65;
+    margin-top:6px;
+  }
+
+  /* ---------- Letter grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:14px;
+    padding:18px 16px 40px;
+    max-width:520px;
+    margin:0 auto;
+  }
+  @media (min-width:520px){
+    .grid{ grid-template-columns:repeat(3, 1fr); }
+  }
+  .key{
+    aspect-ratio:1 / 1;
+    border:none;
+    border-radius:28px;
+    font-family:inherit;
+    font-weight:700;
+    font-size:clamp(46px, 16vw, 80px);
+    color:#fff;
+    cursor:pointer;
+    position:relative;
+    box-shadow:0 8px 0 rgba(0,0,0,.18), 0 14px 22px rgba(0,0,0,.12);
+    transition:transform .08s ease, box-shadow .08s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .key .mini{
+    position:absolute;
+    bottom:8px; right:12px;
+    font-size:clamp(22px,7vw,34px);
+  }
+  .key:active{
+    transform:translateY(6px) scale(.97);
+    box-shadow:0 2px 0 rgba(0,0,0,.18), 0 6px 12px rgba(0,0,0,.12);
+  }
+
+  /* ---------- Big animal overlay ---------- */
+  .stage{
+    position:fixed; inset:0;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    cursor:pointer;
+    overflow:hidden;
+  }
+  .stage.show{ display:flex; }
+  .stage .letter-tag{
+    position:absolute;
+    top:24px; left:50%;
+    transform:translateX(-50%);
+    font-size:clamp(60px, 22vw, 150px);
+    font-weight:700;
+    color:rgba(255,255,255,.45);
+    line-height:1;
+  }
+  .stage .emoji{
+    font-size:clamp(140px, 48vw, 280px);
+    line-height:1;
+    filter:drop-shadow(0 18px 22px rgba(0,0,0,.22));
+    animation:popIn .5s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .stage .name{
+    margin-top:10px;
+    font-size:clamp(44px, 14vw, 90px);
+    font-weight:700;
+    color:#fff;
+    text-shadow:0 4px 0 rgba(0,0,0,.18);
+    animation:slideUp .45s ease .12s both;
+  }
+  .stage .hint{
+    position:absolute;
+    bottom:30px;
+    color:#fff;
+    font-size:clamp(16px,4.5vw,22px);
+    font-weight:600;
+    opacity:.85;
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes popIn{
+    0%{ transform:scale(0) rotate(-25deg); }
+    100%{ transform:scale(1) rotate(0deg); }
+  }
+  @keyframes slideUp{
+    from{ opacity:0; transform:translateY(30px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:.5; }
+    50%{ opacity:1; }
+  }
+
+  /* sparkles */
+  .spark{
+    position:absolute;
+    font-size:34px;
+    pointer-events:none;
+    animation:fly 1s ease-out forwards;
+  }
+  @keyframes fly{
+    0%{ opacity:1; transform:translate(0,0) scale(.4); }
+    100%{ opacity:0; transform:translate(var(--dx), var(--dy)) scale(1.3); }
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1><span class="a">A</span><span class="b">B</span><span class="c">C</span> Animals</h1>
+    <p>Tap a letter! 🐾</p>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <!-- Big animal screen -->
+  <div class="stage" id="stage" onclick="closeStage()">
+    <div class="letter-tag" id="letterTag">A</div>
+    <div class="emoji" id="stageEmoji">🦁</div>
+    <div class="name" id="stageName">Lion</div>
+    <div class="hint">tap to go back 👆</div>
+  </div>
+
+<script>
+  /* ====== EDIT HERE: change any letter's animal, emoji, or colour ====== */
+  const ANIMALS = [
+    { letter:"A", name:"Alligator", emoji:"🐊", color:"#27ae60" },
+    { letter:"B", name:"Bear",      emoji:"🐻", color:"#a0651b" },
+    { letter:"C", name:"Cat",       emoji:"🐱", color:"#f39c12" },
+    { letter:"D", name:"Dog",       emoji:"🐶", color:"#e67e22" },
+    { letter:"E", name:"Elephant",  emoji:"🐘", color:"#7f8c9b" },
+    { letter:"F", name:"Frog",      emoji:"🐸", color:"#2ecc71" },
+    { letter:"G", name:"Giraffe",   emoji:"🦒", color:"#d4a017" },
+    { letter:"H", name:"Horse",     emoji:"🐴", color:"#8e6e53" },
+    { letter:"I", name:"Iguana",    emoji:"🦎", color:"#16a085" },
+    { letter:"J", name:"Jellyfish", emoji:"🪼", color:"#9b59b6" },
+  ];
+  /* ===================================================================== */
+
+  const grid = document.getElementById("grid");
+  const stage = document.getElementById("stage");
+  const stageEmoji = document.getElementById("stageEmoji");
+  const stageName = document.getElementById("stageName");
+  const letterTag = document.getElementById("letterTag");
+
+  // Build the letter buttons
+  ANIMALS.forEach(a=>{
+    const btn = document.createElement("button");
+    btn.className = "key";
+    btn.style.background = a.color;
+    btn.innerHTML = a.letter + '<span class="mini">' + a.emoji + '</span>';
+    btn.addEventListener("click", ()=> openAnimal(a));
+    grid.appendChild(btn);
+  });
+
+  // ---- Speech setup ----
+  let voices = [];
+  function loadVoices(){ voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+  if(window.speechSynthesis){
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+  function say(text){
+    if(!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.85;      // a little slow & clear for little ears
+    u.pitch = 1.15;     // friendly, slightly higher
+    const en = voices.find(v=>/en[-_]/i.test(v.lang)) || voices[0];
+    if(en) u.voice = en;
+    speechSynthesis.speak(u);
+  }
+
+  // ---- Show an animal ----
+  function openAnimal(a){
+    stageEmoji.textContent = a.emoji;
+    stageName.textContent = a.name;
+    letterTag.textContent = a.letter;
+    stage.style.background =
+      `radial-gradient(120% 90% at 50% 0%, ${lighten(a.color)}, ${a.color})`;
+    stage.classList.add("show");
+    // restart pop animation
+    stageEmoji.style.animation = "none";
+    void stageEmoji.offsetWidth;
+    stageEmoji.style.animation = "";
+    sparkle();
+    say(a.letter + "!  " + a.name + "!");
+  }
+
+  // tap the big animal again to repeat the sound
+  stageEmoji.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    const name = stageName.textContent;
+    const letter = letterTag.textContent;
+    say(letter + "!  " + name + "!");
+    stageEmoji.style.animation = "none";
+    void stageEmoji.offsetWidth;
+    stageEmoji.style.animation = "popIn .5s cubic-bezier(.2,1.4,.4,1) both";
+    sparkle();
+  });
+
+  function closeStage(){
+    if(window.speechSynthesis) speechSynthesis.cancel();
+    stage.classList.remove("show");
+  }
+
+  // ---- little sparkle burst ----
+  function sparkle(){
+    const emojis = ["⭐","✨","🌟","💫"];
+    for(let i=0;i<8;i++){
+      const s = document.createElement("div");
+      s.className = "spark";
+      s.textContent = emojis[i % emojis.length];
+      const angle = (Math.PI*2) * (i/8);
+      s.style.setProperty("--dx", Math.cos(angle)*160 + "px");
+      s.style.setProperty("--dy", Math.sin(angle)*160 + "px");
+      s.style.left = "50%";
+      s.style.top = "42%";
+      stage.appendChild(s);
+      setTimeout(()=> s.remove(), 1000);
+    }
+  }
+
+  function lighten(hex){
+    const n = parseInt(hex.slice(1),16);
+    let r=(n>>16)+50, g=((n>>8)&255)+50, b=(n&255)+50;
+    r=Math.min(255,r); g=Math.min(255,g); b=Math.min(255,b);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // Also let a physical keyboard work (tablets / future), keys A–J
+  document.addEventListener("keydown",(e)=>{
+    const a = ANIMALS.find(x=> x.letter.toLowerCase() === e.key.toLowerCase());
+    if(a) openAnimal(a);
+    if(e.key === "Escape") closeStage();
+  });
+</script>
+</body>
+</html>
